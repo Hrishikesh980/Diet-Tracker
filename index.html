@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Diet Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#3A7D44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Diet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #F7F5F0; --surface: #fff; --border: #E2DDD5;
+    --text: #1A1714; --text2: #6B6460;
+    --green: #3A7D44; --green-light: #EAF3EB;
+    --orange: #C4622D; --blue: #2C5F8A;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding-bottom: 48px; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px 12px; position: sticky; top: 0; z-index: 100; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header h1 { font-size: 17px; font-weight: 700; }
+  .goal-badge { font-size: 11px; background: var(--green-light); color: var(--green); padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+
+  .day-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .day-scroll::-webkit-scrollbar { display: none; }
+  .day-btn { flex-shrink: 0; padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text2); cursor: pointer; }
+  .day-btn.active { background: var(--green); border-color: var(--green); color: white; }
+
+  .content { padding: 14px 16px; }
+
+  .col-header { display: grid; grid-template-columns: 1fr 76px; gap: 8px; padding: 0 14px 6px; }
+  .col-header span { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .col-header span:last-child { text-align: center; }
+
+  .meal-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+
+  .meal-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: #FAFAF8; }
+  .meal-header .emoji { font-size: 16px; }
+  .meal-header .mname { font-size: 13px; font-weight: 700; flex: 1; }
+  .meal-header .mtime { font-size: 11px; color: var(--text2); }
+
+  .food-row { display: grid; grid-template-columns: 1fr 76px; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #F0EDE6; }
+  .food-row:last-of-type { border-bottom: none; }
+
+  .fname { font-size: 13px; font-weight: 600; }
+  .fmacros { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .fmacros strong { color: var(--green); }
+
+  .food-row input {
+    width: 100%; padding: 7px 8px; border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 14px; font-weight: 700; text-align: center; background: var(--bg);
+    color: var(--text); outline: none; -webkit-appearance: none;
+  }
+  .food-row input:focus { border-color: var(--green); background: #fff; }
+  .food-row input::placeholder { color: #C5BFB8; font-weight: 400; font-size: 12px; }
+
+  .tip-row { padding: 7px 14px 9px; font-size: 11px; color: var(--green); }
+
+  /* Compare */
+  .compare-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-top: 4px; }
+  .compare-box h3 { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; padding-bottom: 8px; text-align: right; }
+  th:first-child { text-align: left; }
+  td { padding: 7px 0; border-top: 1px solid #F0EDE6; text-align: right; font-weight: 600; }
+  td:first-child { text-align: left; font-weight: 600; }
+  .total-row td { border-top: 2px solid var(--border) !important; font-weight: 700; font-size: 14px; padding-top: 10px; }
+  .ok   { color: var(--green); }
+  .over { color: var(--orange); }
+  .under{ color: var(--blue); }
+
+  .prog-wrap { margin-top: 12px; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+  .prog-track { height: 6px; background: #F0EDE6; border-radius: 6px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--green), #5BA367); border-radius: 6px; transition: width 0.3s; }
+
+  .goal-bar-item { flex: 1; background: var(--green-light); border-radius: 10px; padding: 8px 12px; }
+  .goal-bar-item .gb-label { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .goal-bar-item .gb-val { font-size: 18px; font-weight: 800; color: var(--green); margin-top: 2px; letter-spacing: -0.5px; }
+  .goal-bar-item .gb-sub { font-size: 10px; color: var(--text2); margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <h1>Weekly Tracker 🥗</h1>
+    <span class="goal-badge">70 → 67 kg</span>
+  </div>
+  <div class="day-scroll" id="dayScroll"></div>
+  <div id="goalBar" style="display:flex;gap:12px;margin-top:12px;padding-bottom:2px"></div>
+</div>
+
+<div class="content">
+  <div class="col-header">
+    <span>Food · protein · kcal</span>
+    <span>Actual (g)</span>
+  </div>
+  <div id="mealList"></div>
+  <div id="compareSummary"></div>
+</div>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TARGET_P    = 130;
+const TARGET_KCAL = 1800;
+
+// planG = reference grams the plan is based on (used to calculate per-gram density)
+// Each day has its own meal plan to avoid repetition.
+const MEALS_BY_DAY = {
+  Mon: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Non-stick, no butter. Light salt only.', foods:[
+      { name:'Whole Eggs',        planG:120, p:12, kcal:140 },
+      { name:'Egg Whites',        planG:90,  p:10, kcal:50  },
+      { name:'Palak (steamed)',   planG:100, p:3,  kcal:20  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Cumin + turmeric only. No butter on roti.', foods:[
+      { name:'Moong Dal',         planG:240, p:15, kcal:160 },
+      { name:'Paneer (grilled)',  planG:100, p:18, kcal:265 },
+      { name:'Methi sabzi',       planG:100, p:4,  kcal:60  },
+      { name:'Multigrain Roti',   planG:30,  p:4,  kcal:80  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Plain curd — no sugar. No masala.', foods:[
+      { name:'Hung Curd',         planG:200, p:18, kcal:120 },
+      { name:'Roasted Chana',     planG:30,  p:6,  kcal:110 },
+      { name:'Cucumber + Carrot', planG:150, p:2,  kcal:30  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 No roti. Pepper + jeera only.', foods:[
+      { name:'Tofu (grilled)',    planG:150, p:18, kcal:120 },
+      { name:'Rajma / Chickpeas', planG:130, p:12, kcal:130 },
+      { name:'Broccoli / Palak',  planG:100, p:4,  kcal:40  },
+    ]},
+  ],
+  Tue: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Use measuring cup for oats. Cinnamon ok, no sugar.', foods:[
+      { name:'Oats (dry)',        planG:60,  p:8,  kcal:230 },
+      { name:'Egg Whites',        planG:120, p:13, kcal:65  },
+      { name:'Banana',            planG:100, p:1,  kcal:90  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Grill chicken dry, no oil marinade.', foods:[
+      { name:'Chicken Breast',    planG:150, p:35, kcal:195 },
+      { name:'Brown Rice',        planG:100, p:3,  kcal:110 },
+      { name:'Lauki sabzi',       planG:100, p:2,  kcal:30  },
+      { name:'Salad (mixed)',     planG:100, p:1,  kcal:25  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Roast almonds dry, no salt added.', foods:[
+      { name:'Almonds',           planG:20,  p:4,  kcal:115 },
+      { name:'Buttermilk (chaas)',planG:200, p:4,  kcal:40  },
+      { name:'Guava',             planG:100, p:1,  kcal:50  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 Steam fish with lemon, no butter.', foods:[
+      { name:'Fish (steamed)',    planG:150, p:30, kcal:165 },
+      { name:'Mixed Veg Stir-fry',planG:150, p:4,  kcal:70  },
+      { name:'Quinoa',            planG:60,  p:5,  kcal:110 },
+    ]},
+  ],
+  Wed: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Cook poha with minimal oil, peanuts dry-roasted.', foods:[
+      { name:'Poha (dry)',        planG:60,  p:4,  kcal:215 },
+      { name:'Peanuts',           planG:15,  p:4,  kcal:85  },
+      { name:'Sprouts (boiled)',  planG:80,  p:7,  kcal:60  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Pressure cook dal, light tadka with jeera only.', foods:[
+      { name:'Chole (chickpea)',  planG:150, p:14, kcal:180 },
+      { name:'Multigrain Roti',   planG:60,  p:8,  kcal:160 },
+      { name:'Bhindi sabzi',      planG:100, p:2,  kcal:50  },
+      { name:'Curd (plain)',      planG:100, p:4,  kcal:60  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Boil eggs plain, light pepper only.', foods:[
+      { name:'Boiled Eggs',       planG:100, p:13, kcal:155 },
+      { name:'Apple',             planG:120, p:1,  kcal:65  },
+      { name:'Green Tea',         planG:200, p:0,  kcal:0   },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 No roti tonight. Soup-based, light salt.', foods:[
+      { name:'Paneer (grilled)',  planG:100, p:18, kcal:265 },
+      { name:'Tomato Soup',       planG:200, p:2,  kcal:60  },
+      { name:'Steamed Broccoli',  planG:120, p:4,  kcal:45  },
+    ]},
+  ],
+  Thu: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Besan chilla on non-stick, no oil.', foods:[
+      { name:'Besan Chilla',      planG:80,  p:13, kcal:200 },
+      { name:'Mint Chutney',      planG:20,  p:0,  kcal:10  },
+      { name:'Papaya',            planG:120, p:1,  kcal:60  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Grill tofu dry, season with chilli flakes.', foods:[
+      { name:'Tofu (grilled)',    planG:150, p:18, kcal:120 },
+      { name:'Brown Rice',        planG:120, p:4,  kcal:130 },
+      { name:'Mixed Veg Curry',   planG:120, p:3,  kcal:70  },
+      { name:'Salad (mixed)',     planG:100, p:1,  kcal:25  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 No sugar in shake, water-based blend.', foods:[
+      { name:'Whey Protein',      planG:30,  p:24, kcal:120 },
+      { name:'Skimmed Milk',      planG:150, p:5,  kcal:55  },
+      { name:'Orange',            planG:100, p:1,  kcal:47  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 No roti. Light pepper, lemon dressing.', foods:[
+      { name:'Chicken Breast',    planG:150, p:35, kcal:195 },
+      { name:'Sauteed Spinach',   planG:120, p:4,  kcal:45  },
+      { name:'Carrot Soup',       planG:150, p:1,  kcal:40  },
+    ]},
+  ],
+  Fri: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Idli steamed, sambar light on oil.', foods:[
+      { name:'Idli (plain)',      planG:120, p:6,  kcal:140 },
+      { name:'Sambar',            planG:150, p:5,  kcal:90  },
+      { name:'Coconut Chutney',   planG:20,  p:1,  kcal:35  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Rajma pressure-cooked, light tadka.', foods:[
+      { name:'Rajma',             planG:150, p:13, kcal:170 },
+      { name:'Steamed Rice',      planG:120, p:3,  kcal:155 },
+      { name:'Cabbage sabzi',     planG:100, p:2,  kcal:45  },
+      { name:'Curd (plain)',      planG:100, p:4,  kcal:60  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Roast makhana dry, light salt only.', foods:[
+      { name:'Roasted Makhana',   planG:30,  p:3,  kcal:105 },
+      { name:'Hung Curd',         planG:150, p:14, kcal:90  },
+      { name:'Pear',              planG:120, p:1,  kcal:70  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 No roti. Stir-fry with minimal oil.', foods:[
+      { name:'Fish (steamed)',    planG:150, p:30, kcal:165 },
+      { name:'Stir-fried Veg',    planG:150, p:4,  kcal:75  },
+      { name:'Moong Dal Soup',    planG:150, p:8,  kcal:90  },
+    ]},
+  ],
+  Sat: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Use minimal ghee for stuffing roast.', foods:[
+      { name:'Stuffed Paneer Roti',planG:100, p:14, kcal:230 },
+      { name:'Curd (plain)',      planG:100, p:4,  kcal:60  },
+      { name:'Mixed Fruit',       planG:100, p:1,  kcal:55  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Light masala, no extra ghee on dal.', foods:[
+      { name:'Dal Tadka',         planG:200, p:12, kcal:150 },
+      { name:'Multigrain Roti',   planG:60,  p:8,  kcal:160 },
+      { name:'Aloo-Gobi (light)', planG:120, p:3,  kcal:90  },
+      { name:'Salad (mixed)',     planG:100, p:1,  kcal:25  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Sprout chaat — no chutney, lemon only.', foods:[
+      { name:'Sprouts Chaat',     planG:120, p:9,  kcal:100 },
+      { name:'Buttermilk (chaas)',planG:200, p:4,  kcal:40  },
+      { name:'Watermelon',        planG:150, p:1,  kcal:45  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 No roti. Pepper + herbs only.', foods:[
+      { name:'Egg Bhurji (whites)',planG:150, p:16, kcal:90  },
+      { name:'Sauteed Mushroom',  planG:120, p:3,  kcal:55  },
+      { name:'Tomato Soup',       planG:150, p:2,  kcal:45  },
+    ]},
+  ],
+  Sun: [
+    { emoji:'🍳', name:'Breakfast', time:'7–8 AM', tip:'💡 Use non-stick, fold gently, no extra oil.', foods:[
+      { name:'Vegetable Omelette',planG:150, p:15, kcal:180 },
+      { name:'Brown Bread Toast', planG:60,  p:5,  kcal:140 },
+      { name:'Orange',            planG:100, p:1,  kcal:47  },
+    ]},
+    { emoji:'🍱', name:'Lunch', time:'1 PM', tip:'💡 Cheat-light Sunday — keep portions controlled.', foods:[
+      { name:'Grilled Chicken',   planG:150, p:35, kcal:195 },
+      { name:'Steamed Rice',      planG:120, p:3,  kcal:155 },
+      { name:'Mixed Veg Curry',   planG:120, p:3,  kcal:70  },
+      { name:'Raita',             planG:100, p:3,  kcal:55  },
+    ]},
+    { emoji:'🥜', name:'Snack', time:'5–6 PM', tip:'💡 Plain roasted seeds, no honey/sugar.', foods:[
+      { name:'Roasted Seeds Mix', planG:20,  p:5,  kcal:115 },
+      { name:'Hung Curd',         planG:150, p:14, kcal:90  },
+      { name:'Grapes',            planG:100, p:1,  kcal:65  },
+    ]},
+    { emoji:'🥘', name:'Dinner', time:'8–9 PM', tip:'💡 Light khichdi, no ghee tadka.', foods:[
+      { name:'Moong Dal Khichdi', planG:200, p:14, kcal:230 },
+      { name:'Cucumber Raita',    planG:100, p:3,  kcal:50  },
+      { name:'Steamed Veg',       planG:100, p:3,  kcal:45  },
+    ]},
+  ],
+};
+
+let actuals = JSON.parse(localStorage.getItem('dietG') || '{}');
+let activeDay = 0;
+
+function aKey(mi, fi) { return `${DAYS[activeDay]}-${mi}-${fi}`; }
+function getG(mi, fi) { return actuals[aKey(mi,fi)] !== undefined ? actuals[aKey(mi,fi)] : ''; }
+function setG(mi, fi, val) {
+  actuals[aKey(mi,fi)] = val;
+  localStorage.setItem('dietG', JSON.stringify(actuals));
+  refreshCompare();
+}
+
+// per-gram macros
+function perG(f) { return { p: f.p / f.planG, kcal: f.kcal / f.planG }; }
+
+function renderDays() {
+  document.getElementById('dayScroll').innerHTML = DAYS.map((d,i) =>
+    `<button class="day-btn ${i===activeDay?'active':''}" onclick="setDay(${i})">${d}</button>`
+  ).join('');
+  renderGoalBar(0, 0, false);
+}
+
+function renderGoalBar(actP, actK, hasData) {
+  const pPct = Math.min(100, Math.round(actP / TARGET_P * 100));
+  const kPct = Math.min(100, Math.round(actK / TARGET_KCAL * 100));
+  document.getElementById('goalBar').innerHTML = `
+    <div class="goal-bar-item">
+      <div class="gb-label">Protein Goal</div>
+      <div class="gb-val">${TARGET_P}g</div>
+      <div class="gb-sub">${hasData ? actP+'g logged · '+pPct+'%' : 'Daily target'}</div>
+    </div>
+    <div class="goal-bar-item">
+      <div class="gb-label">Calorie Goal</div>
+      <div class="gb-val">${TARGET_KCAL}</div>
+      <div class="gb-sub">${hasData ? actK+' logged · '+kPct+'%' : 'Daily target'}</div>
+    </div>`;
+}
+
+function renderMeals() {
+  const MEALS = MEALS_BY_DAY[DAYS[activeDay]];
+  document.getElementById('mealList').innerHTML = MEALS.map((m, mi) => `
+    <div class="meal-section">
+      <div class="meal-header">
+        <span class="emoji">${m.emoji}</span>
+        <span class="mname">${m.name}</span>
+        <span class="mtime">${m.time}</span>
+      </div>
+      ${m.foods.map((f, fi) => `
+        <div class="food-row">
+          <div>
+            <div class="fname">${f.name}</div>
+            <div class="fmacros"><strong>${f.p}g protein</strong> · ${f.kcal} kcal per ${f.planG}g</div>
+          </div>
+          <input type="number" inputmode="decimal" placeholder="${f.planG}g"
+            value="${getG(mi,fi)}"
+            oninput="setG(${mi},${fi},this.value)" />
+        </div>`).join('')}
+      <div class="tip-row">${m.tip}</div>
+    </div>`).join('');
+  refreshCompare();
+}
+
+function refreshCompare() {
+  const MEALS = MEALS_BY_DAY[DAYS[activeDay]];
+  let planP = 0, planK = 0, actP = 0, actK = 0, anyLogged = false;
+
+  const rows = MEALS.map((m, mi) => {
+    let mp = 0, mk = 0, ap = 0, ak = 0, mLogged = false;
+    m.foods.forEach((f, fi) => {
+      const pg = perG(f);
+      mp += f.p; mk += f.kcal;
+      const g = parseFloat(getG(mi, fi));
+      if (!isNaN(g) && g > 0) {
+        ap += g * pg.p;
+        ak += g * pg.kcal;
+        mLogged = true; anyLogged = true;
+      }
+    });
+    ap = Math.round(ap); ak = Math.round(ak);
+    planP += mp; planK += mk;
+    if (mLogged) { actP += ap; actK += ak; }
+
+    function dc(a,p){ const d=a-p; return Math.abs(d)<=p*0.08?'ok':d>0?'over':'under'; }
+    function ds(a,p){ const d=a-p; return (d>=0?'+':'')+d; }
+
+    return `<tr>
+      <td>${m.name}</td>
+      <td>${mp}g</td>
+      <td>${mLogged ? ap+'g' : '—'}</td>
+      <td class="${mLogged?dc(ap,mp):''}">${mLogged?ds(ap,mp)+'g':'—'}</td>
+      <td>${mk}</td>
+      <td>${mLogged ? ak : '—'}</td>
+    </tr>`;
+  });
+
+  function dc(a,p){ const d=a-p; return Math.abs(d)<=p*0.08?'ok':d>0?'over':'under'; }
+  function ds(a,p){ const d=a-p; return (d>=0?'+':'')+d; }
+  const pct = anyLogged ? Math.min(100, Math.round(actP/TARGET_P*100)) : 0;
+  renderGoalBar(actP, actK, anyLogged);
+
+  document.getElementById('compareSummary').innerHTML = `
+    <div class="compare-box">
+      <h3>Plan vs Actual — ${DAYS[activeDay]}</h3>
+      <table>
+        <thead><tr>
+          <th style="text-align:left">Meal</th>
+          <th>Plan P</th><th>Act P</th><th>Δ P</th>
+          <th>Plan kcal</th><th>Act kcal</th>
+        </tr></thead>
+        <tbody>
+          ${rows.join('')}
+          <tr class="total-row">
+            <td>Total</td>
+            <td>${planP}g</td>
+            <td class="${anyLogged?dc(actP,planP):''}">${anyLogged?actP+'g':'—'}</td>
+            <td class="${anyLogged?dc(actP,planP):''}">${anyLogged?ds(actP,planP)+'g':'—'}</td>
+            <td>${planK}</td>
+            <td class="${anyLogged?dc(actK,planK):''}">${anyLogged?actK:'—'}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Protein target</span><span>${anyLogged?actP:0}g / ${TARGET_P}g</span></div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>
+    </div>`;
+}
+
+function setDay(i) {
+  activeDay = i;
+  renderDays();
+  renderMeals();
+}
+
+const todayJS = new Date().getDay();
+activeDay = todayJS === 0 ? 6 : todayJS - 1;
+renderDays();
+renderMeals();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+</script>
+</body>
+</html>
